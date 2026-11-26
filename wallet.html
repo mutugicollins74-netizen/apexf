@@ -1,72 +1,76 @@
 <!DOCTYPE html>
 <html>
-<head><title>ApexF Wallet</title>
+<head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ApexF Wallet</title>
 <style>
-body{background:#0A1A3A;color:white;font-family:sans-serif;padding:20px;text-align:center}
-.balance{background:#FFD700;color:#0A1A3A;padding:20px;border-radius:15px;font-size:28px;font-weight:bold}
-button{background:#FFD700;border:none;padding:15px;width:100%;margin-top:10px;border-radius:10px;font-weight:bold;font-size:16px}
-input{padding:12px;width:90%;border-radius:10px;border:none;margin-top:10px}
-.box{background:white;color:black;padding:15px;border-radius:15px;margin-top:15px;text-align:left}
+body{font-family:Arial;background:#0f172a;color:white;text-align:center;padding:20px}
+.card{background:#1e293b;padding:20px;border-radius:15px;max-width:400px;margin:auto}
+input{width:90%;padding:12px;margin:8px;border-radius:10px;border:none}
+button{width:95%;padding:13px;margin:6px;border:none;border-radius:10px;font-weight:bold}
+.dep{background:#22c55e}.with{background:#ef4444}.trade{background:#3b82f6}
+.small{font-size:13px;color:#cbd5e1}
 </style>
 </head>
 <body>
-<h1>ApexF Wallet</h1>
-<div class="balance">Balance: $<span id="bal">0</span></div>
-<p style="font-size:12px">Deposit fee: $3 | Withdraw fee: $5 | Trade fee: 1%</p>
+<div class="card">
+<h1>💰 ApexF Wallet</h1>
+<h2>Balance: $<span id="bal">0</span></h2>
 
-<div class="box">
-<h3>Deposit</h3>
-<input id="depAmt" type="number" placeholder="Enter amount e.g. 100">
-<button onclick="deposit()">Deposit</button>
-<p id="depMsg"></p>
-</div>
+<h3>Deposit via M-Pesa</h3>
+<p class="small">Send to: <b>0113890576</b><br>Then enter amount below</p>
+<input id="depAmt" type="number" placeholder="Amount e.g 100">
+<button class="dep" onclick="deposit()">Deposit</button>
 
-<div class="box">
 <h3>Withdraw</h3>
-<input id="wdAmt" type="number" placeholder="Enter amount e.g. 100">
-<button onclick="withdraw()">Withdraw to M-Pesa</button>
-<p id="wdMsg"></p>
-</div>
+<input id="withAmt" type="number" placeholder="Amount to withdraw">
+<button class="with" onclick="withdraw()">Withdraw</button>
 
-<div class="box">
-<h3>Trade (Demo)</h3>
-<input id="tradeAmt" type="number" placeholder="Trade amount e.g. 100">
-<button onclick="trade()">Open Trade - 1% Fee</button>
-<p id="tradeMsg"></p>
+<h3>Trade</h3>
+<input id="tradeAmt" type="number" placeholder="Amount to trade">
+<button class="trade" onclick="trade()">Trade</button>
+
+<h3>My History</h3>
+<p id="history" class="small">No transactions yet</p>
 </div>
 
 <script>
-let bal = 0;
-let myCommission = 0;
+let bal = Number(localStorage.getItem('apexf_bal')||0);
+let hist = localStorage.getItem('apexf_hist')||'No transactions yet';
+document.getElementById('bal').innerText = bal;
+document.getElementById('history').innerText = hist;
 
+function save(){
+  localStorage.setItem('apexf_bal',bal);
+  localStorage.setItem('apexf_hist',hist);
+  document.getElementById('bal').innerText=bal;
+  document.getElementById('history').innerText=hist;
+}
 function deposit(){
-let amt = Number(document.getElementById('depAmt').value);
-if(amt<=3){alert("Deposit must be more than $3");return;}
-bal += (amt - 3);
-myCommission += 3;
-update();
-document.getElementById('depMsg').innerText = "You deposited $"+amt+", Fee $3 to ApexF, You got $"+(amt-3);
+  let amt=Number(document.getElementById('depAmt').value);
+  if(!amt){alert('Enter amount');return;}
+  let fee=amt*0.03;
+  let net=amt-fee;
+  bal+=net;
+  hist='Deposit '+amt+' | Fee '+fee.toFixed(2)+' | Credited '+net.toFixed(2)+'\n'+hist;
+  save();
+  alert('Deposited '+amt+' | Fee '+fee.toFixed(2)+' | Balance '+bal.toFixed(2));
 }
 function withdraw(){
-let amt = Number(document.getElementById('wdAmt').value);
-if(amt>bal){alert("Not enough balance");return;}
-bal -= amt;
-myCommission += 5;
-update();
-document.getElementById('wdMsg').innerText = "You withdraw $"+amt+", Fee $5, You will receive $"+(amt-5)+" to M-Pesa";
+  let amt=Number(document.getElementById('withAmt').value);
+  if(!amt||amt>bal){alert('Enter valid amount');return;}
+  bal-=amt;
+  hist='Withdraw '+amt+'\n'+hist;
+  save();
+  alert('Withdrawn '+amt);
 }
 function trade(){
-let amt = Number(document.getElementById('tradeAmt').value);
-let fee = amt * 0.01;
-if(amt>bal){alert("Not enough balance");return;}
-bal -= fee;
-myCommission += fee;
-update();
-document.getElementById('tradeMsg').innerText = "Trade $"+amt+" opened. Fee 1% = $"+fee+" to ApexF. Win or Lose, fee is taken.";
-}
-function update(){
-document.getElementById('bal').innerText = bal.toFixed(2);
+  let amt=Number(document.getElementById('tradeAmt').value);
+  if(!amt||amt>bal){alert('Enter valid amount');return;}
+  let win = Math.random() > 0.5;
+  if(win){ let profit=amt*0.1; bal+=profit; hist='Trade WIN +'+profit.toFixed(2)+'\n'+hist; alert('You Won +'+profit.toFixed(2)); }
+  else{ bal-=amt*0.1; hist='Trade LOSS -'+(amt*0.1).toFixed(2)+'\n'+hist; alert('You Lost'); }
+  save();
 }
 </script>
 </body>
